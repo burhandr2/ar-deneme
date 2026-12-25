@@ -1,89 +1,69 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta charset="utf-8" />
     <title>WebAR Video Deneyimi</title>
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
     <style>
-      body { margin: 0; overflow: hidden; font-family: sans-serif; }
-      
+      body { margin: 0; overflow: hidden; }
       #start-overlay {
-        position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+        position: fixed; inset: 0; background: rgba(0,0,0,0.75);
         display: flex; align-items: center; justify-content: center; z-index: 9999;
-        flex-direction: column; color: white; text-align: center; padding: 20px;
+        flex-direction: column; color: white; font-family: sans-serif;
       }
       #start-btn {
         padding: 14px 28px; font-size: 16px; border: none; border-radius: 8px;
-        background: #2563eb; color: white; cursor: pointer; margin-top: 12px;
-      }
-
-      /* Tam ekran video katmanı */
-      #video-modal {
-        display: none;
-        position: fixed; inset: 0;
-        background: #000;
-        z-index: 10000;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-      }
-      #fullscreen-video {
-        width: 100vw;
-        height: 100vh;
-        object-fit: contain;
-        background: #000;
-      }
-      #close-btn {
-        position: fixed;
-        top: 16px;
-        right: 16px;
-        z-index: 10001;
-        padding: 10px 16px;
-        font-size: 14px;
-        font-weight: bold;
-        border: none;
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.25);
-        color: #fff;
-        backdrop-filter: blur(6px);
-        cursor: pointer;
+        background: #2563eb; color: white; cursor: pointer;
       }
     </style>
   </head>
   <body>
+    <!-- Mobil tarayıcıların sesli videoya izin vermesi için başlangıç ekranı -->
     <div id="start-overlay">
-      <p>Kamerayı açmak için dokunun ve fotoğrafı gösterin</p>
+      <p>Kamerayı açmak ve deneyimi başlatmak için dokunun</p>
       <button id="start-btn">AR Başlat</button>
-    </div>
-
-    <!-- Tam ekran video oynatıcı -->
-    <div id="video-modal">
-      <button id="close-btn">✕ Kapat</button>
-      <video id="fullscreen-video" src="./video.mp4" controls playsinline webkit-playsinline preload="auto"></video>
     </div>
 
     <a-scene
       mindar-image="imageTargetSrc: ./targets.mind;"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
     >
+      <a-assets>
+        <video
+          id="ar-video"
+          src="./video.mp4"
+          preload="auto"
+          loop
+          crossorigin="anonymous"
+          playsinline
+          webkit-playsinline
+        ></video>
+      </a-assets>
+
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-      <a-entity mindar-image-target="targetIndex: 0" id="target-entity"></a-entity>
+
+      <a-entity mindar-image-target="targetIndex: 0" id="target-entity">
+        <a-video
+          src="#ar-video"
+          position="0 0 0"
+          width="1"
+          height="0.5625"
+        ></a-video>
+      </a-entity>
     </a-scene>
 
     <script>
       const startBtn = document.getElementById('start-btn');
       const overlay = document.getElementById('start-overlay');
-      const videoModal = document.getElementById('video-modal');
-      const video = document.getElementById('fullscreen-video');
-      const closeBtn = document.getElementById('close-btn');
+      const video = document.getElementById('ar-video');
       const targetEntity = document.getElementById('target-entity');
 
-      let isPlaying = false;
-
-      // Tarayıcı ses/oynatma iznini aç
+      // Kullanıcı butona dokunduğunda video ses/oynatma iznini tarayıcıda aktifleştir
       startBtn.addEventListener('click', () => {
         overlay.style.display = 'none';
         video.play().then(() => {
@@ -92,21 +72,12 @@
         }).catch(() => {});
       });
 
-      // Fotoğraf tanınınca tam ekran videoyu aç ve oynat
+      // Fotoğraf kamerada görününce videoyu oynat, kaybolunca duraklat
       targetEntity.addEventListener('targetFound', () => {
-        if (!isPlaying) {
-          isPlaying = true;
-          videoModal.style.display = 'flex';
-          video.play().catch(() => {});
-        }
+        video.play();
       });
-
-      // Kapat butonuna basınca videoyu durdur ve kameraya dön
-      closeBtn.addEventListener('click', () => {
+      targetEntity.addEventListener('targetLost', () => {
         video.pause();
-        video.currentTime = 0;
-        videoModal.style.display = 'none';
-        isPlaying = false;
       });
     </script>
   </body>
