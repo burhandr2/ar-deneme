@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="utf-8" />
+    <title>WebAR Video Deneyimi</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+      body { margin: 0; overflow: hidden; }
+      #start-overlay {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+        display: flex; align-items: center; justify-content: center; z-index: 9999;
+        flex-direction: column; color: white; font-family: sans-serif;
+      }
+      #start-btn {
+        padding: 14px 28px; font-size: 16px; border: none; border-radius: 8px;
+        background: #2563eb; color: white; cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Mobil tarayıcıların sesli videoya izin vermesi için başlangıç ekranı -->
+    <div id="start-overlay">
+      <p>Kamerayı açmak ve deneyimi başlatmak için dokunun</p>
+      <button id="start-btn">AR Başlat</button>
+    </div>
+
+    <a-scene
+      mindar-image="imageTargetSrc: ./targets.mind;"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+    >
+      <a-assets>
+        <video
+          id="ar-video"
+          src="./video.mp4"
+          preload="auto"
+          loop
+          crossorigin="anonymous"
+          playsinline
+          webkit-playsinline
+        ></video>
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <a-entity mindar-image-target="targetIndex: 0" id="target-entity">
+        <a-video
+          src="#ar-video"
+          position="0 0 0"
+          width="1"
+          height="0.5625"
+        ></a-video>
+      </a-entity>
+    </a-scene>
+
+    <script>
+      const startBtn = document.getElementById('start-btn');
+      const overlay = document.getElementById('start-overlay');
+      const video = document.getElementById('ar-video');
+      const targetEntity = document.getElementById('target-entity');
+
+      // Kullanıcı butona dokunduğunda video ses/oynatma iznini tarayıcıda aktifleştir
+      startBtn.addEventListener('click', () => {
+        overlay.style.display = 'none';
+        video.play().then(() => {
+          video.pause();
+          video.currentTime = 0;
+        }).catch(() => {});
+      });
+
+      // Fotoğraf kamerada görününce videoyu oynat, kaybolunca duraklat
+      targetEntity.addEventListener('targetFound', () => {
+        video.play();
+      });
+      targetEntity.addEventListener('targetLost', () => {
+        video.pause();
+      });
+    </script>
+  </body>
+</html>
